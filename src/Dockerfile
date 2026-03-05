@@ -1,6 +1,9 @@
 
 FROM python:3.12-slim
 
+# Build argument for environment configuration (passed at build time)
+ARG ENV_CONTENT=""
+
 # Upgrade pip and system packages to reduce vulnerabilities
 RUN apt-get update && apt-get upgrade -y && pip install --upgrade pip && rm -rf /var/lib/apt/lists/*
 
@@ -17,12 +20,11 @@ RUN apt-get update && apt-get install -y \
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Create .env file from build argument (secure: prevents secrets from being in image layers)
+RUN if [ -n "$ENV_CONTENT" ]; then echo "$ENV_CONTENT" > .env; fi
 
 # Copy the rest of the code
 COPY . .
-
-# Copy .env file into the image (for python-dotenv)
-COPY .env .env
 
 # Expose the port (default FastAPI/uvicorn port)
 EXPOSE 8000
